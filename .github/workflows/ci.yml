@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APT_PACKAGES: gnucobol3 python3-yaml python3-jsonschema shellcheck
+  APT_PACKAGES: python3-yaml python3-jsonschema shellcheck
 
 jobs:
   validate:  # required
@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: recursive   # vendor/cobgl is the compiler; the tests need it
       - name: Toolchain
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
       - name: make validate
@@ -45,58 +46,6 @@ jobs:
             build/test-results/
             build/validate.json
             build/architecture.json
-
-  mutation:  # required
-    name: mutation (tests catch wrong code)
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
-      - name: make mutation
-        run: make mutation
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: mutation
-          path: build/mutation.json
-
-  coverage:
-    name: coverage (cobcov)
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
-      - uses: cobolverse/cobcov@8331f907cb3c8b02685600354773be594076d9ba # main 2026-12-19
-        with:
-          cutlass: "false"   # this repo vendors cutlass
-      - name: make coverage
-        run: make coverage
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: coverage
-          path: build/coverage/
-
-  evals:
-    name: agent evals still valid
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
-      - name: make eval-selfcheck
-        run: make eval-selfcheck
 
   pull-request:  # required
     name: pull request (title, protected paths, agent report)

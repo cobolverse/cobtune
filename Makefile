@@ -2,16 +2,11 @@
 # Every target an agent needs is also in project.yaml (commands), and CI
 # runs these same targets, so "passes locally" and "passes in CI" agree.
 
-COBC     ?= cobc
-COBFLAGS ?= -Wall -Werror
 PYTHON   ?= python3
-# GnuCOBOL's default C flags repeat -D_FORTIFY_SOURCE and gcc warns about it.
-export COB_CFLAGS ?= -pipe
-
-BIN      := build/cardchk
-APP_SRC  := src/app/CARDCHK.cbl
-LIB_SRC  := $(wildcard src/lib/*.cbl)
-COPYBOOK := $(wildcard src/copy/*.cpy)
+NODE     ?= node
+# cobtune's compiler is cobgl, vendored as a submodule: it turns fixed-format
+# COBOL into the JavaScript the browser runs. There is no cobc step.
+COBGL_SRC := $(wildcard vendor/cobgl/src/*.js)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup build test test-fast unit property golden lint format \
@@ -27,22 +22,22 @@ help: ## list the targets
 setup: ## check the toolchain, install what's missing (idempotent)
 	@scripts/setup.sh
 
-build: $(BIN) ## compile build/cardchk
+build: build/SONG.js ## compile cob/SONG.cob to build/SONG.js with cobgl
 
-$(BIN): $(APP_SRC) $(LIB_SRC) $(COPYBOOK)
+build/SONG.js: cob/SONG.cob $(COBGL_SRC)
 	@mkdir -p build
-	$(COBC) -x $(COBFLAGS) -I src/copy -o $@ $(APP_SRC) $(LIB_SRC)
+	$(NODE) tools/build_song.mjs
 
-test: ## every test suite: unit, property, golden
+test: ## compile SONG.cob and play it: one suite, real sound asserts
 	@scripts/test.sh
 
-test-fast: ## the same suites with fewer property cases (mutation runs this)
-	@PROP_CASES=$${PROP_CASES:-1000} scripts/test.sh
+test-fast: ## the same suite (it is already fast)
+	@scripts/test.sh
 
-unit property golden: ## one suite
-	@scripts/test.sh $@
+unit property golden: ## kept as aliases: there is one suite
+	@scripts/test.sh
 
-lint: ## COBOL lint (layout, style, cobc -Werror) and the repo checks
+lint: ## COBOL lint (layout and style) and the repo checks
 	@scripts/lint.sh
 
 format: ## rewrite sources into the house format
@@ -76,20 +71,20 @@ docs: ## regenerate generated docs (docs/architecture.mmd)
 sync-agents: ## regenerate .claude/skills and .claude/agents from their sources
 	@$(PYTHON) tools/sync_agents.py
 
-mutation: ## mutation testing of src/lib; fails under quality.mutation.min_score
-	@$(PYTHON) tools/mutate.py
+mutation: ## not applicable: mutation testing needs a GnuCOBOL back end; cobtune's compiler is cobgl
+	@echo "mutation: cobtune is compiled by cobgl for the browser; there is no src/lib to mutate."
 
-coverage: ## line coverage with cobcov (needs Rust and cobol2rust; CI has them)
-	@scripts/coverage.sh
+coverage: ## not applicable: cobcov measures GnuCOBOL programs; SONG.cob runs in node
+	@echo "coverage: cobtune's tests play the compiled song; see scripts/test.sh."
 
 validate: ## every required check, in CI's order; run before every PR
 	@scripts/validate.sh
 
-eval-list: ## the agent evaluation tasks
-	@$(PYTHON) tools/eval.py list
+eval-list: ## the agent evaluation tasks (none yet)
+	@echo "evals: cobtune has no evaluation tasks yet."
 
-eval-selfcheck: ## each eval fails before its fix and passes after it
-	@$(PYTHON) tools/eval.py selfcheck
+eval-selfcheck: ## nothing to selfcheck yet
+	@echo "evals: cobtune has no evaluation tasks yet."
 
 report: ## write an agent run report: make report AGENT=... MODEL=... TASK=...
 	@$(PYTHON) tools/agent_report.py write

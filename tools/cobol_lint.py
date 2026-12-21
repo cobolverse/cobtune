@@ -31,7 +31,7 @@ import cobol  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW = re.compile(r"\*>\s*lint-allow\s+(CL\d{3})\s*:\s*\S")
-DEFAULT_PATHS = ["src", "tests"]
+DEFAULT_PATHS = ["cob"]  # cobtune's COBOL lives in cob/; the checks' own tests are Python
 TEXT_SUFFIXES = cobol.SOURCE_SUFFIXES + (".cut",)
 
 

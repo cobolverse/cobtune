@@ -1,3 +1,0 @@
-# Which spec test cases each golden test proves (make check-specs reads this).
-basic: TC-CLI-001 TC-CLI-002 TC-CLI-003 TC-CLI-004 TC-CLI-006
-errors: TC-CLI-004 TC-CLI-005 TC-CLI-006

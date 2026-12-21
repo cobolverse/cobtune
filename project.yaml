@@ -13,21 +13,23 @@
 standard: cars/1  # STANDARD.md, the cobolverse AI Repository Standard
 
 project:
-  name: cob_template
+  name: cobtune
   summary: >-
-    Template for cobolverse repositories. Ships a small, real COBOL program
-    (Luhn check digits) so every check has something to check.
+    A sound player written in COBOL. SONG.cob is the whole instrument: two
+    voices, a drum kit and a room, compiled to JavaScript by cobgl and run
+    in the browser 48,000 times a second. The score is the source: change
+    TEMPO, ROOT-NOTE, SCALE or any other EDIT ME number and the song that
+    plays changes with it.
   language: cobol
-  dialect: gnucobol    # cobc -std=default
-  source_format: fixed # columns 8-72; tools/cobol_lint.py enforces it
+  dialect: cobgl        # vendor/cobgl compiles it for the browser; cobc does not
+  source_format: fixed  # columns 8-72; cobgl's readFixed enforces it
   license: MIT
   owners: ["@iladin"]
-  repository: https://github.com/cobolverse/cob_template
+  repository: https://github.com/cobolverse/cobtune
 
 toolchain:
-  cobc: ">=3.2 <4"      # GnuCOBOL 3.2 (Ubuntu 26.04: apt install gnucobol3); not gnucobol4
+  node: ">=20"          # cobgl is JavaScript; build_song.mjs and the tests run on node
   python: ">=3.10"      # the checks in tools/; PyYAML, jsonschema
-  cutlass: 8d0cb2ce7bbe70806caad3c05d038e4ed01d2ca82061d25a17e2002f7c6fd21c
 
 # The whole interface. Every command is a make target; CI runs the same ones.
 commands:
@@ -44,59 +46,30 @@ commands:
 
 architecture:
   components:
-    - name: copybooks
-      path: src/copy
-      kind: copybook
-      description: Record layouts shared between programs. The call interfaces.
-      depends_on: []
-    - name: lib
-      path: src/lib
-      kind: subprogram
-      description: Business logic, called with a copybook record. No I/O.
-      depends_on: [copybooks]
-      forbidden_statements: [DISPLAY, ACCEPT, OPEN, READ, WRITE, "STOP RUN"]
-    - name: app
-      path: src/app
+    - name: song
+      path: cob
       kind: main
-      description: The command-line program. Reads stdin, writes stdout.
-      depends_on: [lib, copybooks]
-    - name: tests
-      path: tests
-      kind: test
-      description: Unit (cutlass), property and golden tests.
-      depends_on: [lib, app, copybooks]
+      description: >-
+        SONG.cob: the sound player and its score. The host sets L.RATE and
+        calls RUN() once per sample; each call fills L.LEFT_EAR and
+        L.RIGHT_EAR. The EDIT ME block is the whole score.
+      depends_on: [cobgl]
+    - name: cobgl
+      path: vendor/cobgl
+      kind: tool
+      description: The COBOL-to-JavaScript compiler, a submodule of cobolverse/cobgl.
+      depends_on: []
 
   constraints:
-    - rule: no_dependency
-      from: lib
-      to: app
-      reason: The library must be callable from any program, not only ours.
-    - rule: no_dependency
-      from: copybooks
-      to: "*"
-      reason: Copybooks are leaves; a COPY inside a COPY hides layout changes.
     - rule: no_cycles
     - rule: no_go_to
-      in: [lib, app]
-      reason: Structured code only, so paragraphs can be tested alone.
+      in: [song]
+      reason: Structured code only, so the instrument can be read and edited.
 
   entry_points:
-    - program: CARDCHK
-      component: app
-      binary: build/cardchk
-
-# Public interfaces. Changing a stable one is a breaking change: it needs a
-# spec in specs/proposed/, the owners' approval and a major version bump.
-interfaces:
-  - name: LUHNCHK
-    kind: call
-    record: src/copy/LUHNREC.cpy
-    spec: specs/implemented/luhn-check/SPEC.md
-    stability: stable
-  - name: cardchk
-    kind: cli
-    spec: specs/implemented/cardchk-cli/SPEC.md
-    stability: stable
+    - program: SONG
+      component: song
+      binary: build/SONG.js
 
 quality:
   warnings_are_errors: true      # cobc -Wall -Werror
@@ -130,8 +103,6 @@ protected_paths:
     why: The organization standard.
   - path: tools/
     why: The checks themselves.
-  - path: evals/
-    why: Hidden tests and answer keys for agent evaluations.
   - path: SECURITY.md
     why: Security policy.
 

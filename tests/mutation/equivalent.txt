@@ -1,7 +1,0 @@
-# Mutants that cannot change behaviour, so no test can kill them.
-# tools/mutate.py doesn't count these. Format: the key that
-# `tools/mutate.py --list` prints (file:PARAGRAPH:operator:new text), then
-# " # " and why it is equivalent. Review every entry like code: an entry that
-# hides a real gap is a bug.
-src/lib/LUHNCHK.cbl:SUM-DIGITS:ROR:IF WS-DOUBLED >= 9 # a doubled digit is even, so never 9
-src/lib/LUHNCHK.cbl:SUM-DIGITS:LIT:IF WS-DOUBLED > 8 # a doubled digit is even: > 8 and > 9 agree

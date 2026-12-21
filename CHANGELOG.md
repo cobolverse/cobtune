@@ -9,6 +9,23 @@ interfaces in `project.yaml` define what counts as breaking.
 
 ### Added
 
+- cobtune itself: `cob/SONG.cob`, a sound player — two voices, a drum kit and
+  one room — compiled to JavaScript by cobgl (`vendor/cobgl`, a submodule)
+  and embedded in cobolverse.github.io. The EDIT ME block is the score:
+  tempo, root note, scale, brightness, room, stereo, drums and melody seed
+  change by editing the COBOL.
+- `tools/build_song.mjs` and `tools/test_song.mjs`: the cobgl-based build and
+  the sound asserts (compiles, plays without NaN, audible, soft clip holds,
+  stereo field, tempo is a knob). `make build` and `make test` run them.
+
+### Changed
+
+- The checks are retargeted from the template's GnuCOBOL sample to cobtune:
+  `project.yaml` describes the song and cobgl, `DEFAULT_PATHS` is `cob/`,
+  CI runs the validate job only (mutation/coverage/evals need a GnuCOBOL
+  back end this project doesn't have and now say so), and the template's
+  LUHNCHK-fixture self-tests were pruned with the fixtures they copied.
+
 - The template: `AGENTS.md`, `project.yaml` with its schema and checks, the
   cobolverse AI Repository Standard (`STANDARD.md`), skills, agent roles,
   Claude Code hooks, specs, mutation testing, property and golden tests,
