@@ -7,6 +7,8 @@ interfaces in `project.yaml` define what counts as breaking.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - cobtune itself: `cob/SONG.cob`, a sound player — two voices, a drum kit and
